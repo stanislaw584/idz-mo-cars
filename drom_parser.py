@@ -1,4 +1,4 @@
-"""Парсер объявлений о продаже подержанных автомобилей во Владивостоке с сайта drom.ru (открытые страницы, персональные данные не собираются)."""
+"""Парсер объявлений Drom во Владивостоке."""
 import re
 import time
 import random
@@ -18,7 +18,6 @@ session.headers.update(HEADERS)
 
 
 def get_soup(url, pause=(1.5, 2.5)):
-    """Загружает страницу с случайной паузой между запросами и возвращает BeautifulSoup."""
     time.sleep(random.uniform(*pause))
     r = session.get(url, timeout=25)
     r.raise_for_status()
@@ -34,7 +33,6 @@ def page_url(n):
 
 
 def parse_listing_page(n):
-    """Карточки с одной страницы списка: ссылка, цена и тип кузова."""
     soup = get_soup(page_url(n))
     rows = []
     for card in soup.select('div[data-ftid="bulls-list_bull"]'):
@@ -64,7 +62,6 @@ def parse_listing_page(n):
 
 
 def parse_detail(url):
-    """Таблица характеристик одного объявления (контакты продавца не собираются)."""
     soup = get_soup(url)
     tbl = soup.select_one("table")
     spec = {}
@@ -106,7 +103,7 @@ def parse_spec(spec):
 
 
 def collect(pages, out_csv):
-    """Страницы списка -> карточки -> страницы объявлений -> CSV (сохраняется после каждых десяти объявлений)."""
+    """Сохраняет CSV после каждых десяти объявлений."""
     cards = []
     for n in pages:
         got = parse_listing_page(n)
@@ -122,7 +119,7 @@ def collect(pages, out_csv):
     for i, c in enumerate(uniq, 1):
         try:
             rec = {**c, **parse_spec(parse_detail(c["url"]))}
-        except Exception as e:  # проблема сети или разметки: пропускаем объявление и идём дальше
+        except Exception as e:
             print("пропуск", c["url"], e, flush=True)
             continue
         rows.append(rec)
